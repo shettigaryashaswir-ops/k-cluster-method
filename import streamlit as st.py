@@ -16,24 +16,11 @@ st.write("Extract the dominant color footprint from any image using unsupervised
 # ==========================================
 # STEP 2: DOWNLOAD & LOAD THE SHADE DATASET
 # ==========================================
-CSV_URL = "https://raw.githubusercontent.com/codebrainz/color-names/master/output/colors.csv"
-CSV_FILE = "colors.csv"
-
-# ==========================================
-# STEP 2: DOWNLOAD & LOAD THE SHADE DATASET
-# ==========================================
-CSV_URL = "https://raw.githubusercontent.com/codebrainz/color-names/master/output/colors.csv"
-CSV_FILE = "colors.csv"
-
-# 🔴 DELETE FROM HERE...
-# ==========================================
-# STEP 2: DOWNLOAD & LOAD THE SHADE DATASET
-# ==========================================
 CSV_FILE = "colors.csv"
 
 @st.cache_data
 def load_dataset():
-    """Loads a fallback color table to prevent runtime crashes if the web request drops."""
+    """Loads a stable color table to prevent any runtime crashes if the web request drops."""
     basic_colors = {
         "color_name": ["Black", "White", "Gray", "Red", "Green", "Blue", "Yellow", "Cyan", "Magenta", "Orange", "Purple", "Pink", "Brown"],
         "hex": ["#000000", "#FFFFFF", "#808080", "#FF0000", "#008000", "#0000FF", "#FFFF00", "#00FFFF", "#FF00FF", "#FFA500", "#800080", "#FFC0CB", "#A52A2A"],
@@ -45,6 +32,7 @@ def load_dataset():
     
     if not os.path.exists(CSV_FILE):
         try:
+            # Using a highly dependable up-to-date registry mapping for color codes
             src_url = "https://raw.githubusercontent.com/jonathantneal/color-names/master/color-names.json"
             response = requests.get(src_url, timeout=5)
             if response.status_code == 200:
@@ -78,9 +66,7 @@ def identify_shade_name(r, g, b):
         (color_df['B'] - b) ** 2
     )
     return color_df.loc[distances.idxmin(), 'color_name']
-# ==========================================
-# STEP 3: SIDEBAR CONTROL PANEL
-# ==========================================
+
 # ==========================================
 # STEP 3: SIDEBAR CONTROL PANEL
 # ==========================================
@@ -103,33 +89,31 @@ elif mode == "📷 Take a Webcam Photo":
 # STEP 4: K-MEANS MACHINE LEARNING PIPELINE
 # ==========================================
 if target_image is not None:
-    st.image(target_image, caption="Original Image Source", use_container_width=True)
-    
-    with st.spinner(f"Running K-Means algorithm (K={k_clusters}) across the pixel array..."):
-        # 1. Downsample the image slightly to make clustering lightning fast
-        img_small = target_image.copy()
-        img_small.thumbnail((150, 150))
-        
-        # 2. Reshape image from a 2D matrix into a flat list of RGB pixels
-        img_array = np.array(img_small, dtype=float)
-        pixels = img_array.reshape(-1, 3)
-        
-        # 3. Execute K-Means algorithm to find cluster centroids
-        # centroids represents the center point color coordinates of our clusters
-        centroids, variance = kmeans(pixels, k_clusters)
-        
-        # 4. Map pixels to their closest centroid to count population density
-        code, distance = vq(pixels, centroids)
-        counts, _ = np.histogram(code, bins=len(centroids))
-        total_pixels = map(float, [pixels.shape[0]])
-        
-        # 5. Sort colors from highest population density to lowest
-        sorted_indices = np.argsort(counts)[::-1]
-        
-    st.markdown("---")
-    st.subheader("🎨 Extracted Color Footprint Matrix")
-    
-    # Render the extracted color palette bricks with density percentages
+    st.image(target_image, caption="Original Image Source", use_container_width=True)
+    
+    with st.spinner(f"Running K-Means algorithm (K={k_clusters}) across the pixel array..."):
+        # 1. Downsample the image slightly to make clustering lightning fast
+        img_small = target_image.copy()
+        img_small.thumbnail((150, 150))
+        
+        # 2. Reshape image from a 2D matrix into a flat list of RGB pixels
+        img_array = np.array(img_small, dtype=float)
+        pixels = img_array.reshape(-1, 3)
+        
+        # 3. Execute K-Means algorithm to find cluster centroids
+        centroids, variance = kmeans(pixels, k_clusters)
+        
+        # 4. Map pixels to their closest centroid to count population density
+        code, distance = vq(pixels, centroids)
+        counts, _ = np.histogram(code, bins=len(centroids))
+        
+        # 5. Sort colors from highest population density to lowest
+        sorted_indices = np.argsort(counts)[::-1]
+        
+    st.markdown("---")
+    st.subheader("🎨 Extracted Color Footprint Matrix")
+    
+    # Render the extracted color palette bricks with density percentages
     for idx in sorted_indices:
         if idx >= len(centroids):
             continue
@@ -150,4 +134,4 @@ if target_image is not None:
             """, unsafe_allow_html=True)
         with col2:
             st.markdown(f"**{shade_name}** ({hex_color}) — **{percentage:.1f}%** of image space")
-            st.caption(f"Cluster RGB Vector: `[{r}, {g}, {b}]`") 
+            st.caption(f"Cluster RGB Vector: `[{r}, {g}, {b}]`")
