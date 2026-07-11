@@ -81,6 +81,9 @@ def identify_shade_name(r, g, b):
 # ==========================================
 # STEP 3: SIDEBAR CONTROL PANEL
 # ==========================================
+# ==========================================
+# STEP 3: SIDEBAR CONTROL PANEL
+# ==========================================
 st.sidebar.header("🎛️ Cluster Configuration")
 k_clusters = st.sidebar.slider("Number of Dominant Colors (K):", min_value=2, max_value=10, value=5)
 
@@ -88,13 +91,13 @@ mode = st.sidebar.radio("Choose Input Method:", ("📤 Upload an Image", "📷 T
 target_image = None
 
 if mode == "📤 Upload an Image":
-    uploaded_file = st.file_uploader("Choose an image file...", type=["jpg", "jpeg", "png"])
-    if uploaded_file is not None:
-        target_image = Image.open(uploaded_file).convert("RGB")
+    uploaded_file = st.file_uploader("Choose an image file...", type=["jpg", "jpeg", "png"])
+    if uploaded_file is not None:
+        target_image = Image.open(uploaded_file).convert("RGB")
 elif mode == "📷 Take a Webcam Photo":
-    webcam_file = st.camera_input("Snapshot an object")
-    if webcam_file is not None:
-        target_image = Image.open(webcam_file).convert("RGB")
+    webcam_file = st.camera_input("Snapshot an object")
+    if webcam_file is not None:
+        target_image = Image.open(webcam_file).convert("RGB")
 
 # ==========================================
 # STEP 4: K-MEANS MACHINE LEARNING PIPELINE
