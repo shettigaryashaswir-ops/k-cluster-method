@@ -19,18 +19,28 @@ st.write("Extract the dominant color footprint from any image using unsupervised
 CSV_URL = "https://raw.githubusercontent.com/codebrainz/color-names/master/output/colors.csv"
 CSV_FILE = "colors.csv"
 
+# ==========================================
+# STEP 2: DOWNLOAD & LOAD THE SHADE DATASET
+# ==========================================
+CSV_URL = "https://raw.githubusercontent.com/codebrainz/color-names/master/output/colors.csv"
+CSV_FILE = "colors.csv"
+
+# 🔴 DELETE FROM HERE...
 @st.cache_data
 def load_dataset():
-    if not os.path.exists(CSV_FILE):
-        try:
-            response = requests.get(CSV_URL)
-            response.raise_for_status()
-            with open(CSV_FILE, "wb") as f:
-                f.write(response.content)
-        except Exception as e:
-            st.error(f"Failed to download color dataset: {e}")
-            return pd.DataFrame([["Red", "#FF0000", 255, 0, 0]], columns=["color_name", "hex", "R", "G", "B"])
-    return pd.read_csv(CSV_FILE, names=["color_name", "hex", "R", "G", "B"], header=None)
+    if not os.path.exists(CSV_FILE):
+        try:
+            response = requests.get(CSV_URL)
+            response.raise_for_status()
+            with open(CSV_FILE, "wb") as f:
+                f.write(response.content)
+        except Exception as e:
+            st.error(f"Failed to download color dataset: {e}")
+            return pd.DataFrame([["Red", "#FF0000", 255, 0, 0]], columns=["color_name", "hex", "R", "G", "B"])
+    return pd.read_csv(CSV_FILE, names=["color_name", "hex", "R", "G", "B"], header=None)
+# ...DOWN TO HERE 🔴
+
+color_df = load_dataset()
 
 color_df = load_dataset()
 
