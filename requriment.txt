@@ -1,6 +1,0 @@
-streamlit
-scipy
-numpy
-pandas
-pillow
-requests
