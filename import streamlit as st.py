@@ -26,33 +26,58 @@ CSV_URL = "https://raw.githubusercontent.com/codebrainz/color-names/master/outpu
 CSV_FILE = "colors.csv"
 
 # 🔴 DELETE FROM HERE...
+# ==========================================
+# STEP 2: DOWNLOAD & LOAD THE SHADE DATASET
+# ==========================================
+CSV_FILE = "colors.csv"
+
 @st.cache_data
 def load_dataset():
+    """Loads a fallback color table to prevent runtime crashes if the web request drops."""
+    basic_colors = {
+        "color_name": ["Black", "White", "Gray", "Red", "Green", "Blue", "Yellow", "Cyan", "Magenta", "Orange", "Purple", "Pink", "Brown"],
+        "hex": ["#000000", "#FFFFFF", "#808080", "#FF0000", "#008000", "#0000FF", "#FFFF00", "#00FFFF", "#FF00FF", "#FFA500", "#800080", "#FFC0CB", "#A52A2A"],
+        "R": [0, 255, 128, 255, 0, 0, 255, 0, 255, 255, 128, 255, 165],
+        "G": [0, 255, 128, 0, 128, 0, 255, 255, 0, 165, 0, 192, 42],
+        "B": [0, 255, 128, 0, 0, 255, 0, 255, 255, 0, 128, 203, 42]
+    }
+    df = pd.DataFrame(basic_colors)
+    
     if not os.path.exists(CSV_FILE):
         try:
-            response = requests.get(CSV_URL)
-            response.raise_for_status()
-            with open(CSV_FILE, "wb") as f:
-                f.write(response.content)
-        except Exception as e:
-            st.error(f"Failed to download color dataset: {e}")
-            return pd.DataFrame([["Red", "#FF0000", 255, 0, 0]], columns=["color_name", "hex", "R", "G", "B"])
-    return pd.read_csv(CSV_FILE, names=["color_name", "hex", "R", "G", "B"], header=None)
-# ...DOWN TO HERE 🔴
-
-color_df = load_dataset()
+            src_url = "https://raw.githubusercontent.com/jonathantneal/color-names/master/color-names.json"
+            response = requests.get(src_url, timeout=5)
+            if response.status_code == 200:
+                data = response.json()
+                extended_list = []
+                for hex_val, name in data.items():
+                    h = hex_val.lstrip('#')
+                    if len(h) == 6:
+                        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+                        extended_list.append([name, hex_val, r, g, b])
+                if extended_list:
+                    df = pd.DataFrame(extended_list, columns=["color_name", "hex", "R", "G", "B"])
+                    df.to_csv(CSV_FILE, index=False)
+        except Exception:
+            pass
+            
+    if os.path.exists(CSV_FILE):
+        try:
+            return pd.read_csv(CSV_FILE)
+        except Exception:
+            return df
+    return df
 
 color_df = load_dataset()
 
 def identify_shade_name(r, g, b):
-    """Finds closest color name in database for a calculated cluster centroid."""
-    distances = np.sqrt(
-        (color_df['R'] - r) ** 2 + 
-        (color_df['G'] - g) ** 2 + 
-        (color_df['B'] - b) ** 2
-    )
-    return color_df.loc[distances.idxmin(), 'color_name']
-
+    """Finds closest color name in database for a calculated cluster centroid."""
+    distances = np.sqrt(
+        (color_df['R'] - r) ** 2 + 
+        (color_df['G'] - g) ** 2 + 
+        (color_df['B'] - b) ** 2
+    )
+    return color_df.loc[distances.idxmin(), 'color_name']
 # ==========================================
 # STEP 3: SIDEBAR CONTROL PANEL
 # ==========================================
@@ -102,22 +127,24 @@ if target_image is not None:
     st.subheader("🎨 Extracted Color Footprint Matrix")
     
     # Render the extracted color palette bricks with density percentages
-    for idx in sorted_indices:
-        r, g, b = map(int, centroids[idx])
-        hex_color = f"#{r:02x}{g:02x}{b:02x}"
-        shade_name = identify_shade_name(r, g, b)
-        
-        # Calculate how much of the image contains this color cluster family
-        percentage = (counts[idx] / len(pixels)) * 100
-        
-        # Create a horizontal row layout for each color cluster found
-        col1, col2 = st.columns([1, 4])
-        with col1:
-            st.markdown(f"""
-            <div style="background-color: {hex_color}; width: 100%; height: 50px; 
-            border-radius: 6px; border: 2px solid #fff; box-shadow: 0px 2px 6px rgba(0,0,0,0.2);">
-            </div>
-            """, unsafe_allow_html=True)
-        with col2:
-            st.markdown(f"**{shade_name}** ({hex_color}) — **{percentage:.1f}%** of image space")
-            st.caption(f"Cluster RGB Vector: `[{r}, {g}, {b}]`")   1 method
+    for idx in sorted_indices:
+        if idx >= len(centroids):
+            continue
+        r, g, b = map(int, centroids[idx])
+        hex_color = f"#{r:02x}{g:02x}{b:02x}"
+        shade_name = identify_shade_name(r, g, b)
+        
+        # Calculate how much of the image contains this color cluster family
+        percentage = (counts[idx] / len(pixels)) * 100
+        
+        # Create a horizontal row layout for each color cluster found
+        col1, col2 = st.columns([1, 4])
+        with col1:
+            st.markdown(f"""
+            <div style="background-color: {hex_color}; width: 100%; height: 50px; 
+            border-radius: 6px; border: 1px solid rgba(0,0,0,0.15); box-shadow: 0px 2px 6px rgba(0,0,0,0.15);">
+            </div>
+            """, unsafe_allow_html=True)
+        with col2:
+            st.markdown(f"**{shade_name}** ({hex_color}) — **{percentage:.1f}%** of image space")
+            st.caption(f"Cluster RGB Vector: `[{r}, {g}, {b}]`") 
